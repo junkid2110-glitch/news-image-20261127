@@ -106,14 +106,14 @@ const goldUp = (cx: number, cy: number) =>
 
 // ---------- the day's stories (all reported 27 Nov 2026) ----------
 const stories: Story[] = [
-  { region: 'KUWAIT', headline: 'Drone strike kills two Italian technicians; Iran denies role', color: C.red, icon: drone },
+  { region: 'KUWAIT', headline: 'Drone strike kills 2 Italian technicians; Iran denies role', color: C.red, icon: drone },
   { region: 'STRAIT OF HORMUZ', headline: 'Iran says two tankers hit mines; Brent oil at $91', color: C.red, icon: tankerMine },
   { region: 'EUROPEAN UNION', headline: "Leaders' budget summit ends without a deal", color: C.blue, icon: euNoDeal },
   { region: 'NEW ZEALAND', headline: "Final count leaves Luxon's coalition short of a majority", color: C.blue, icon: hemicycle },
   { region: 'GUINEA-BISSAU', headline: 'Junta delays elections by two years, to Nov 2028', color: C.blue, icon: ballotDelay },
-  { region: 'UNITED STATES', headline: 'Thanksgiving storm floods East Coast; ~900,000 lose power', color: C.amber, icon: storm },
-  { region: 'CYBERATTACKS', headline: 'Hackers hit FIFA, news agency AFP and a US Air Force cloud', color: C.teal, icon: brokenLock },
-  { region: 'MARKETS', headline: 'China vows to steady stocks; gold up 3%', color: C.amber, icon: goldUp },
+  { region: 'UNITED STATES', headline: 'Thanksgiving storm floods East Coast; 900,000 lose power', color: C.amber, icon: storm },
+  { region: 'CYBERATTACKS', headline: 'Hackers hit FIFA, AFP and a US Air Force cloud', color: C.teal, icon: brokenLock },
+  { region: 'MARKETS', headline: 'Gold up 3% as China pledges market support', color: C.amber, icon: goldUp },
 ];
 
 // ---------- text helpers ----------
@@ -129,7 +129,7 @@ const charW = (ch: string) => {
   if (ch >= '0' && ch <= '9') return 0.58;
   return 0.56;
 };
-const textW = (s: string, size: number) => [...s].reduce((a, ch) => a + charW(ch), 0) * size * 1.1;
+const textW = (s: string, size: number) => [...s].reduce((a, ch) => a + charW(ch), 0) * size * 1.12;
 
 function wrap(text: string, size: number, maxW: number): string[] {
   const lines: string[] = [];
@@ -168,10 +168,10 @@ stories.forEach((s, i) => {
   const cx = x + 18 + 60, cy = y + h / 2;
   out.push(`<circle cx="${cx}" cy="${cy}" r="60" fill="${s.color}"/>`);
   out.push(s.icon(cx, cy));
-  const tx = x + 156, tw = TW - 156 - 16;
-  const size = 27;
+  const tx = x + 152, tw = TW - 152 - 12;
+  const size = 29;
   const lines = wrap(s.headline, size, tw);
-  const lh = 32;
+  const lh = 34;
   const blockH = 28 + lines.length * lh;
   let ty = y + (h - blockH) / 2 + 20;
   out.push(`<text x="${tx}" y="${ty}" font-family="${FONT}" font-weight="800" font-size="20" letter-spacing="1.5" fill="${s.color}">${esc(s.region)}</text>`);
