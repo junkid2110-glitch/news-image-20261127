@@ -1,189 +1,175 @@
-// Draws entry.svg: the world news of Friday 27 November 2026 as a 2x4 grid of icon tiles.
-// Run: node draw/draw.ts > build/entry.svg   (then render.sh turns it into entry.png)
+// Draws entry.svg: the world news of Friday 27 November 2026 on one page.
+// Banner (date + summary) / 3x3 cards with drawn scenes / UTC timeline / more stories, map, numbers, date check.
+// Run: node draw/draw.ts > build/entry.svg   (render.sh turns it into entry.png; check.ts reads build/layout.json)
 // Every shape is plain SVG built here; no external images or icon fonts.
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { stories, leftOut, numbers, summary, type Story, type Status } from './stories.ts';
+import { esc, textW, wrap, type Weight, type Placed } from './text.ts';
+import { landPaths, project } from './map.ts';
+import { scene } from './scenes.ts';
 
-const W = 1024;
-const H = 1024;
-const FONT = "Atkinson Hyperlegible Next, Liberation Sans, sans-serif";
+const W = 1024, H = 1024, M = 16;
+const FONT = 'Atkinson Hyperlegible Next, sans-serif';
 
-const C = {
-  paper: '#F4F1EA',
-  ink: '#16181D',
-  card: '#FFFFFF',
-  red: '#C8312B',
-  blue: '#2457A6',
-  amber: '#D08A12',
-  teal: '#167A72',
-  grey: '#5A5F69',
+export const C = {
+  paper: '#EEEAE1', ink: '#15171C', card: '#FFFFFF', grey: '#5B606B', rule: '#D5D0C4', soft: '#C9CCD3',
+  gold: '#F2B544',
+  conflict: '#C3302A', politics: '#2456A4', economy: '#B97606', disaster: '#D2601A', tech: '#15796F', society: '#6B3FA0',
+  sea: '#DCE3EA', land: '#B9C1CC',
 };
+const fieldColor = (s: Story) => C[s.field];
 
-type Story = { region: string; headline: string; color: string; icon: (cx: number, cy: number) => string };
+const out: string[] = [];
+const placed: Placed[] = [];
 
-// ---------- icons: drawn in a 100x100 box centred on (cx, cy), white on the tile colour ----------
-const g = (cx: number, cy: number, body: string) =>
-  `<g transform="translate(${cx - 50} ${cy - 50})" fill="#fff" stroke="#fff">${body}</g>`;
-
-const drone = (cx: number, cy: number) =>
-  g(cx, cy, `
-    <g stroke-width="7" stroke-linecap="round"><line x1="24" y1="34" x2="76" y2="66"/><line x1="76" y1="34" x2="24" y2="66"/></g>
-    <rect x="38" y="40" width="24" height="20" rx="6" stroke="none"/>
-    <g stroke="none"><ellipse cx="22" cy="31" rx="17" ry="5"/><ellipse cx="78" cy="31" rx="17" ry="5"/>
-    <ellipse cx="22" cy="69" rx="17" ry="5"/><ellipse cx="78" cy="69" rx="17" ry="5"/></g>`);
-
-const tankerMine = (cx: number, cy: number) =>
-  g(cx, cy, `
-    <path d="M8 46 H92 L82 64 H18 Z" stroke="none"/>
-    <rect x="66" y="30" width="16" height="16" stroke="none"/>
-    <rect x="72" y="20" width="6" height="10" stroke="none"/>
-    <path d="M6 72 q8 -6 16 0 t16 0 t16 0 t16 0 t16 0 t16 0" fill="none" stroke-width="4"/>
-    <circle cx="40" cy="86" r="8" stroke="none"/>
-    <g stroke-width="4" stroke-linecap="round"><line x1="40" y1="73" x2="40" y2="99"/><line x1="27" y1="86" x2="53" y2="86"/>
-    <line x1="31" y1="77" x2="49" y2="95"/><line x1="49" y1="77" x2="31" y2="95"/></g>`);
-
-const star = (x: number, y: number, r: number) => {
-  const p: string[] = [];
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    const rr = i % 2 ? r * 0.42 : r;
-    p.push(`${(x + rr * Math.cos(a)).toFixed(1)},${(y + rr * Math.sin(a)).toFixed(1)}`);
-  }
-  return `<polygon points="${p.join(' ')}" stroke="none"/>`;
-};
-
-const euNoDeal = (cx: number, cy: number) => {
-  let s = '';
-  for (let i = 0; i < 12; i++) {
-    const a = (i * Math.PI) / 6;
-    s += star(50 + 38 * Math.cos(a), 50 + 38 * Math.sin(a), 7);
-  }
-  s += `<text x="50" y="64" text-anchor="middle" font-family="${FONT}" font-weight="800" font-size="40" stroke="none">€</text>`;
-  s += `<line x1="28" y1="72" x2="72" y2="28" stroke-width="7" stroke-linecap="round"/>`;
-  return g(cx, cy, s);
-};
-
-const hemicycle = (cx: number, cy: number) => {
-  let s = '';
-  const rows = [[44, 13], [33, 10], [22, 7]] as const;
-  for (const [r, n] of rows) {
-    for (let i = 0; i < n; i++) {
-      const a = Math.PI + (i * Math.PI) / (n - 1);
-      s += `<circle cx="${(50 + r * Math.cos(a)).toFixed(1)}" cy="${(70 + r * Math.sin(a)).toFixed(1)}" r="4.6" stroke="none"/>`;
-    }
-  }
-  s += `<rect x="40" y="76" width="20" height="16" rx="3" stroke="none"/>`;
-  return g(cx, cy, s);
-};
-
-// ballot box (slot, paper with a tick going in) plus a clock badge: vote put off
-const ballotDelay = (cx: number, cy: number) =>
-  g(cx, cy, `
-    <rect x="30" y="12" width="32" height="40" rx="2" stroke="none"/>
-    <path d="M37 32 L44 39 L56 24" fill="none" stroke="${C.blue}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="8" y="46" width="76" height="46" rx="5" stroke="none"/>
-    <rect x="24" y="44" width="44" height="6" rx="3" fill="${C.blue}" stroke="none"/>
-    <circle cx="76" cy="76" r="20" fill="${C.blue}" stroke="#fff" stroke-width="5"/>
-    <path d="M76 65 V76 L84 81" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`);
-
-const storm = (cx: number, cy: number) =>
-  g(cx, cy, `
-    <path d="M20 52 a16 16 0 0 1 4 -31 a23 23 0 0 1 43 -4 a17 17 0 0 1 10 35 Z" stroke="none"/>
-    <path d="M52 46 L36 74 H48 L40 100 L68 66 H56 L64 46 Z" fill="#F6D27A" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
-    <g stroke-width="5" stroke-linecap="round"><line x1="24" y1="62" x2="18" y2="80"/><line x1="82" y1="62" x2="76" y2="80"/></g>`);
-
-const brokenLock = (cx: number, cy: number) =>
-  g(cx, cy, `
-    <path d="M30 46 V30 a20 20 0 0 1 38 -8" fill="none" stroke-width="9" stroke-linecap="round"/>
-    <rect x="20" y="46" width="60" height="46" rx="8" stroke="none"/>
-    <circle cx="50" cy="64" r="7" fill="${C.teal}" stroke="none"/>
-    <rect x="47" y="66" width="6" height="14" fill="${C.teal}" stroke="none"/>`);
-
-const goldUp = (cx: number, cy: number) =>
-  g(cx, cy, `
-    <g fill="#F6D27A" stroke="#fff" stroke-width="4" stroke-linejoin="round">
-    <path d="M6 94 L15 74 H45 L54 94 Z"/><path d="M54 94 L63 74 H78 L86 94 Z"/><path d="M22 74 L31 54 H57 L66 74 Z"/></g>
-    <path d="M50 40 L64 26 L74 34 L88 14" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M76 12 L94 6 L92 24 Z" stroke="none"/>`);
-
-// ---------- the day's stories (all reported 27 Nov 2026) ----------
-const stories: Story[] = [
-  { region: 'KUWAIT', headline: 'Drone strike kills 2 Italian technicians; Iran denies role', color: C.red, icon: drone },
-  { region: 'STRAIT OF HORMUZ', headline: 'Iran says two tankers hit mines; Brent oil at $91', color: C.red, icon: tankerMine },
-  { region: 'EUROPEAN UNION', headline: "Leaders' budget summit ends without a deal", color: C.blue, icon: euNoDeal },
-  { region: 'NEW ZEALAND', headline: "Final count leaves Luxon's coalition short of a majority", color: C.blue, icon: hemicycle },
-  { region: 'GUINEA-BISSAU', headline: 'Junta delays elections by two years, to Nov 2028', color: C.blue, icon: ballotDelay },
-  { region: 'UNITED STATES', headline: 'Thanksgiving storm floods East Coast; 900,000 lose power', color: C.amber, icon: storm },
-  { region: 'CYBERATTACKS', headline: 'Hackers hit FIFA, AFP and a US Air Force cloud', color: C.teal, icon: brokenLock },
-  { region: 'MARKETS', headline: 'Gold up 3% as China pledges market support', color: C.amber, icon: goldUp },
-];
-
-// ---------- text helpers ----------
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-// rough advance width of Atkinson Hyperlegible Bold, in ems
-const charW = (ch: string) => {
-  if (ch === ' ') return 0.27;
-  if ('il.,;:\'!|'.includes(ch)) return 0.28;
-  if ('fjtr()-'.includes(ch)) return 0.38;
-  if ('MWmw%'.includes(ch)) return 0.86;
-  if (ch >= 'A' && ch <= 'Z') return 0.66;
-  if (ch >= '0' && ch <= '9') return 0.58;
-  return 0.56;
-};
-const textW = (s: string, size: number) => [...s].reduce((a, ch) => a + charW(ch), 0) * size * 1.12;
-
-function wrap(text: string, size: number, maxW: number): string[] {
-  const lines: string[] = [];
-  let cur = '';
-  for (const word of text.split(' ')) {
-    const next = cur ? `${cur} ${word}` : word;
-    if (textW(next, size) > maxW && cur) {
-      lines.push(cur);
-      cur = word;
-    } else cur = next;
-  }
-  if (cur) lines.push(cur);
-  return lines;
+// a text run; `maxW` is the box it must fit (check.ts verifies it)
+function text(x: number, y: number, s: string, size: number, weight: Weight, fill: string, maxW: number,
+  opts: { anchor?: 'start' | 'middle' | 'end'; ls?: number } = {}) {
+  const ls = opts.ls ?? 0;
+  placed.push({ text: s, size, weight, ls, maxW });
+  out.push(`<text x="${x}" y="${y}"${opts.anchor && opts.anchor !== 'start' ? ` text-anchor="${opts.anchor}"` : ''}`
+    + ` font-family="${FONT}" font-weight="${weight}" font-size="${size}"${ls ? ` letter-spacing="${ls}"` : ''}`
+    + ` fill="${fill}">${esc(s)}</text>`);
 }
 
-// ---------- layout ----------
-const out: string[] = [];
+// number badge used on cards, list rows, the map and the timeline
+const badge = (x: number, y: number, r: number, n: number, bg: string, fg: string) => {
+  out.push(`<circle cx="${x}" cy="${y}" r="${r}" fill="${bg}"/>`);
+  const size = r * (n > 9 ? 1.05 : 1.25);
+  out.push(`<text x="${x}" y="${(y + size * 0.36).toFixed(1)}" text-anchor="middle" font-family="${FONT}" font-weight="800" font-size="${size.toFixed(1)}" fill="${fg}">${n}</text>`);
+};
+
+const statusLabel: Record<Status, string> = { REPORTED: 'REPORTED', CLAIM: 'CLAIM', ONGOING: 'ONGOING' };
+
 out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
 out.push(`<rect width="${W}" height="${H}" fill="${C.paper}"/>`);
 
-// header
-out.push(`<rect width="${W}" height="222" fill="${C.ink}"/>`);
-out.push(`<text x="40" y="84" font-family="${FONT}" font-weight="800" font-size="66" fill="#F2B544">Friday</text>`);
-out.push(`<text x="984" y="76" text-anchor="end" font-family="${FONT}" font-weight="700" font-size="24" letter-spacing="3" fill="#C9CCD3">THE DAY'S WORLD NEWS</text>`);
-out.push(`<text x="40" y="190" font-family="${FONT}" font-weight="800" font-size="96" fill="#fff">27 November 2026</text>`);
+// ---------- banner ----------
+const BAN = 172;
+out.push(`<rect width="${W}" height="${BAN}" fill="${C.ink}"/>`);
+text(32, 46, 'FRIDAY', 30, 800, C.gold, 200, { ls: 4 });
+// region counts, right-aligned on the first line
+{
+  const areas = [...new Set(stories.map((s) => s.area))];
+  const chips = areas.map((a) => ({ a, n: stories.filter((s) => s.area === a).length }));
+  let x = W - 32;
+  for (const { a, n } of [...chips].reverse()) {
+    const label = `${a.toUpperCase()} ${n}`;
+    const tw = textW(label, 12, 800, 0.8) + 16;
+    x -= tw;
+    out.push(`<rect x="${x.toFixed(1)}" y="25" width="${tw.toFixed(1)}" height="22" rx="11" fill="none" stroke="#4A4F5A" stroke-width="1.5"/>`);
+    text(+(x + 8).toFixed(1), 40, label, 12, 800, C.soft, tw - 16, { ls: 0.8 });
+    x -= 6;
+  }
+}
+text(28, 124, '27 November 2026', 88, 800, '#FFFFFF', W - 56);
+text(32, 156, summary, 19, 500, C.soft, W - 64);
 
-// grid
-const M = 24, GAP = 16, TOP = 238, ROWH = 178;
-const TW = (W - 2 * M - GAP) / 2;
-stories.forEach((s, i) => {
-  const col = i % 2, row = Math.floor(i / 2);
-  const x = M + col * (TW + GAP);
-  const y = TOP + row * (ROWH + GAP / 2);
-  const h = ROWH - 8;
-  out.push(`<rect x="${x}" y="${y}" width="${TW}" height="${h}" rx="14" fill="${C.card}"/>`);
-  const cx = x + 18 + 60, cy = y + h / 2;
-  out.push(`<circle cx="${cx}" cy="${cy}" r="60" fill="${s.color}"/>`);
-  out.push(s.icon(cx, cy));
-  const tx = x + 152, tw = TW - 152 - 12;
-  const size = 29;
-  const lines = wrap(s.headline, size, tw);
-  const lh = 34;
-  const blockH = 28 + lines.length * lh;
-  let ty = y + (h - blockH) / 2 + 20;
-  out.push(`<text x="${tx}" y="${ty}" font-family="${FONT}" font-weight="800" font-size="20" letter-spacing="1.5" fill="${s.color}">${esc(s.region)}</text>`);
-  ty += 8;
-  lines.forEach((ln) => {
-    ty += lh;
-    out.push(`<text x="${tx}" y="${ty}" font-family="${FONT}" font-weight="700" font-size="${size}" fill="${C.ink}">${esc(ln)}</text>`);
-  });
+// ---------- cards ----------
+const cards = stories.filter((s) => s.tier === 1);
+const num = new Map(stories.map((s, i) => [s.id, i + 1]));
+const GAP = 10, CW = (W - 2 * M - 2 * GAP) / 3, CH = 162, TOP = BAN + 10, PW = 92;
+cards.forEach((s, i) => {
+  const x = M + (i % 3) * (CW + GAP), y = TOP + Math.floor(i / 3) * (CH + GAP);
+  const col = fieldColor(s);
+  out.push(`<rect x="${x}" y="${y}" width="${CW}" height="${CH}" rx="10" fill="${C.card}"/>`);
+  out.push(`<path d="M${x + 10} ${y} H${x + PW} V${y + CH} H${x + 10} a10 10 0 0 1 -10 -10 V${y + 10} a10 10 0 0 1 10 -10 Z" fill="${col}"/>`);
+  badge(x + 18, y + 18, 11, num.get(s.id)!, '#FFFFFF', col);
+  out.push(scene(s.scene ?? 'dot', x + PW / 2, y + CH / 2 + 2, col));
+  text(x + PW / 2, y + CH - 12, statusLabel[s.status], 10.5, 800, '#FFFFFF', PW - 10, { anchor: 'middle', ls: 0.8 });
+
+  const tx = x + PW + 12, tw = CW - PW - 22;
+  text(tx, y + 24, `${s.region} · ${s.fieldLabel}`.toUpperCase(), 11.5, 800, col, tw, { ls: 0.9 });
+  let ty = y + 24;
+  const hl = wrap(s.headline, 21, 700, tw), dl = wrap(s.detail, 13.5, 500, tw);
+  if (hl.length > 3 || dl.length > 2) throw new Error(`card ${s.id}: ${hl.length} headline / ${dl.length} detail lines, max 3 / 2`);
+  for (const ln of hl) text(tx, (ty += 25), ln, 21, 700, C.ink, tw);
+  ty += 4;
+  for (const ln of dl) text(tx, (ty += 17), ln, 13.5, 500, '#33363D', tw);
+  text(tx, y + CH - 12, s.sources.join(', '), 11, 500, C.grey, tw);
 });
+const GRID_END = TOP + 3 * CH + 2 * GAP;
 
-// footer: what this is drawn from
-out.push(`<text x="${W / 2}" y="1004" text-anchor="middle" font-family="${FONT}" font-weight="600" font-size="17" fill="${C.grey}">Events reported on 27 Nov 2026 · Sources: Reuters, AFP, ANSA, Euronews, Anadolu, Morning Star, Newsquawk</text>`);
+// ---------- UTC timeline ----------
+{
+  const ax0 = M + 52, ax1 = W - M - 20, axY = GRID_END + 44;
+  text(M, axY + 5, 'UTC', 14, 800, C.ink, 40, { ls: 1 });
+  out.push(`<line x1="${ax0}" y1="${axY}" x2="${ax1}" y2="${axY}" stroke="${C.ink}" stroke-width="2"/>`);
+  for (let h = 0; h <= 24; h += 3) {
+    const x = ax0 + ((ax1 - ax0) * h) / 24;
+    out.push(`<line x1="${x.toFixed(1)}" y1="${axY}" x2="${x.toFixed(1)}" y2="${axY + (h % 6 ? 4 : 6)}" stroke="${C.ink}" stroke-width="2"/>`);
+    if (h % 6 === 0) text(+x.toFixed(1), axY + 19, `${String(h).padStart(2, '0')}:00`, 11, 700, C.grey, 40, { anchor: 'middle' });
+  }
+  const timed = stories.filter((s) => s.utc).map((s) => {
+    const [hh, mm] = s.utc!.split(':').map(Number);
+    return { s, x: ax0 + ((ax1 - ax0) * (hh + mm / 60)) / 24 };
+  }).sort((a, b) => a.x - b.x);
+  const lastAt: number[] = [-99, -99];
+  for (const { s, x } of timed) {
+    const lvl = x - lastAt[0] >= 20 ? 0 : x - lastAt[1] >= 20 ? 1 : 0;
+    lastAt[lvl] = x;
+    const cy = axY - 12 - lvl * 19; // above the axis; a crowded one sits a row higher
+    badge(+x.toFixed(1), cy, 9, num.get(s.id)!, fieldColor(s), '#FFFFFF');
+  }
+}
+const LOW = GRID_END + 74;
+
+// ---------- more stories (list) ----------
+const rest = stories.filter((s) => s.tier === 2);
+{
+  const LW = 590, colW = (LW - 12) / 2;
+  text(M, LOW + 14, 'ALSO ON 27 NOVEMBER', 13, 800, C.ink, LW, { ls: 1.2 });
+  const perCol = Math.ceil(rest.length / 2);
+  rest.forEach((s, i) => {
+    const x = M + Math.floor(i / perCol) * (colW + 12), y = LOW + 34 + (i % perCol) * 18;
+    badge(x + 8, y - 4, 8, num.get(s.id)!, fieldColor(s), '#FFFFFF');
+    const tag = s.region.toUpperCase();
+    const tagW = textW(tag, 10.5, 800, 0.5);
+    text(x + 21, y, tag, 10.5, 800, fieldColor(s), colW - 21, { ls: 0.5 });
+    text(+(x + 26 + tagW).toFixed(1), y, s.short ?? s.headline, 12.5, 700, C.ink, colW - 26 - tagW);
+  });
+}
+
+// ---------- map with pins ----------
+const MX = 622, MW = W - M - MX, MH = Math.round(MW * 126 / 360);
+{
+  const my = LOW;
+  out.push(`<rect x="${MX}" y="${my}" width="${MW}" height="${MH}" rx="8" fill="${C.sea}"/>`);
+  out.push(`<path d="${landPaths(MX, my, MW, MH)}" fill="${C.land}"/>`);
+  const p = project(MX, my, MW, MH);
+  // list stories as small dots under the card pins
+  for (const s of [...rest, ...cards]) {
+    if (!s.pin) continue;
+    const [rx, py] = p(s.pin), px = Math.min(Math.max(rx, MX + 11), MX + MW - 11); // keep pins inside the frame
+    if (s.tier === 2) out.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4" fill="${fieldColor(s)}" stroke="#fff" stroke-width="1.2"/>`);
+    else { out.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="10.5" fill="#fff"/>`); badge(+px.toFixed(1), +py.toFixed(1), 9, num.get(s.id)!, fieldColor(s), '#FFFFFF'); }
+  }
+}
+
+// ---------- day in numbers ----------
+{
+  const ny = LOW + MH + 10, n = numbers.length, nw = (MW - (n - 1) * 8) / n;
+  numbers.forEach((d, i) => {
+    const x = MX + i * (nw + 8);
+    out.push(`<rect x="${x.toFixed(1)}" y="${ny}" width="${nw.toFixed(1)}" height="${H - M - ny}" rx="8" fill="${C.card}"/>`);
+    const vs = Math.min(22, Math.floor((22 * (nw - 16)) / textW(d.value, 22, 800))); // shrink long values to fit
+    text(+(x + 8).toFixed(1), ny + 28, d.value, vs, 800, C.ink, nw - 16);
+    wrap(d.label, 11, 500, nw - 16).forEach((ln, j) => text(+(x + 8).toFixed(1), ny + 45 + j * 13, ln, 11, 500, C.grey, nw - 16));
+  });
+}
+
+// ---------- date check ----------
+{
+  const by = H - M - 46, bw = 590;
+  out.push(`<rect x="${M}" y="${by}" width="${bw}" height="46" rx="8" fill="none" stroke="${C.ink}" stroke-width="1.5"/>`);
+  out.push(`<path d="M${M + 12} ${by + 17} l5 5 l9 -11" fill="none" stroke="${C.tech}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`);
+  const line1 = `DATE CHECK  All ${stories.length} items happened or were first reported on Fri 27 Nov 2026.`;
+  text(M + 34, by + 20, line1, 11.5, 700, C.ink, bw - 62);
+  const line2 = 'Left out (earlier): ' + leftOut.map((l) => `${l.what} (${l.date})`).join(' · ');
+  text(M + 34, by + 37, line2, 10.5, 500, C.grey, bw - 62);
+}
 
 out.push('</svg>');
+mkdirSync(new URL('../build', import.meta.url), { recursive: true });
+writeFileSync(new URL('../build/layout.json', import.meta.url), JSON.stringify(placed));
 process.stdout.write(out.join('\n') + '\n');

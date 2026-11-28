@@ -5,5 +5,5 @@ cd "$(dirname "$0")"
 mkdir -p build
 node draw/draw.ts > build/entry.svg
 rsvg-convert -w 1024 -h 1024 build/entry.svg -o build/raw.png
-magick build/raw.png -dither None -colors 24 -define png:exclude-chunks=all -define png:compression-level=9 PNG8:entry.png
+magick build/raw.png -dither None -colors 48 -define png:exclude-chunks=all -define png:compression-level=9 PNG8:entry.png
 ls -l entry.png
