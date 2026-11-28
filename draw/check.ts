@@ -1,5 +1,6 @@
 // Guards the entry before it is committed: contest limits, deterministic output, story coverage and no text
 // spilling out of its box. Run after render.sh:  node draw/check.ts   (exits 1 on any failure)
+// It re-renders the drawing itself, so build/layout.json is fresh when the overflow checks read it.
 import { readFileSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -18,7 +19,20 @@ const w = png.readUInt32BE(16), h = png.readUInt32BE(20);
 ok(w <= 1024 && h <= 1024, `entry.png is ${w}x${h}, over 1024x1024`);
 ok(png.length <= 1048576, `entry.png is ${png.length} bytes, over 1 MiB`);
 
-// the program runs twice and must write the same bytes
+// the font the widths in metrics.ts were measured from must be the one that renders
+const face = execFileSync('fc-match', ['Be Vietnam Pro:bold'], { encoding: 'utf8' });
+ok(face.startsWith('BeVietnamPro-'), `Be Vietnam Pro is not installed (fc-match gives ${face.trim()})`);
+
+// the drawing re-renders to the same bytes twice, and those bytes are the committed entry.png (not stale)
+const renders = [0, 1].map(() => {
+  const file = join(mkdtempSync(join(tmpdir(), 'render-')), 'entry.png');
+  execFileSync(join(root, 'render.sh'), [file], { stdio: 'ignore' });
+  return readFileSync(file);
+});
+ok(renders[0].equals(renders[1]), 'two renders of draw.ts differ: the drawing is not deterministic');
+ok(renders[0].equals(png), 'entry.png is stale: it differs from a fresh render (run ./render.sh)');
+
+// the program runs twice and must write the same bytes: the committed entry.png
 const runs = [0, 1].map(() => {
   const dir = mkdtempSync(join(tmpdir(), 'entry-'));
   execFileSync('node', [join(root, 'main.ts')], { env: { ...process.env, MAKEFUN_OUTPUT_DIR: dir } });

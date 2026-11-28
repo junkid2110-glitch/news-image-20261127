@@ -61,6 +61,8 @@ text(32, 46, 'FRIDAY', 30, 800, C.gold, 200, { ls: 4 });
     text(+(x + 8).toFixed(1), 40, label, 12, 800, C.soft, tw - 16, { ls: 0.8 });
     x -= 6;
   }
+  // the chip row must stay clear of FRIDAY
+  if (x + 6 < 32 + textW('FRIDAY', 30, 800, 4) + 24) throw new Error('region chips run into FRIDAY');
 }
 text(28, 124, '27 November 2026', 88, 800, '#FFFFFF', W - 56);
 text(32, 156, summary, 20, 500, C.soft, W - 64);
@@ -105,9 +107,10 @@ const GRID_END = TOP + 3 * CH + 2 * GAP;
     const [hh, mm] = s.utc!.split(':').map(Number);
     return { s, x: ax0 + ((ax1 - ax0) * (hh + mm / 60)) / 24 };
   }).sort((a, b) => a.x - b.x);
-  const lastAt: number[] = [-99, -99];
+  const lastAt: number[] = [-99, -99]; // two rows fit between the cards and the axis
   for (const { s, x } of timed) {
-    const lvl = x - lastAt[0] >= 20 ? 0 : x - lastAt[1] >= 20 ? 1 : 0;
+    const lvl = lastAt.findIndex((l) => x - l >= 20);
+    if (lvl < 0) throw new Error(`timeline too crowded at ${s.id}`);
     lastAt[lvl] = x;
     const cy = axY - 12 - lvl * 19; // above the axis; a crowded one sits a row higher
     badge(+x.toFixed(1), cy, 9, num.get(s.id)!, fieldColor(s), '#FFFFFF');
@@ -187,7 +190,9 @@ const MX = 622, MW = W - M - MX, MH = Math.round(MW * 126 / 360);
     const x = MX + i * (nw + 8);
     out.push(`<rect x="${x.toFixed(1)}" y="${ny}" width="${nw.toFixed(1)}" height="${H - M - ny}" rx="8" fill="${C.card}"/>`);
     text(+(x + 9).toFixed(1), ny + 38, d.value, vs, 800, C.ink, nw - 18);
-    wrap(d.label, 12, 500, nw - 18).forEach((ln, j) => text(+(x + 9).toFixed(1), ny + 60 + j * 15, ln, 12, 500, C.grey, nw - 18));
+    const ll = wrap(d.label, 12, 500, nw - 18);
+    if (ll.length > 2) throw new Error(`number label "${d.label}" needs ${ll.length} lines, max 2`);
+    ll.forEach((ln, j) => text(+(x + 9).toFixed(1), ny + 60 + j * 15, ln, 12, 500, C.grey, nw - 18));
   });
 }
 
@@ -197,7 +202,7 @@ const MX = 622, MW = W - M - MX, MH = Math.round(MW * 126 / 360);
   out.push(`<rect x="${M}" y="${by}" width="${bw}" height="46" rx="8" fill="none" stroke="${C.ink}" stroke-width="1.5"/>`);
   out.push(`<path d="M${M + 12} ${by + 17} l5 5 l9 -11" fill="none" stroke="${C.tech}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`);
   text(M + 34, by + 20, 'DATE CHECK', 11.5, 800, C.tech, 86, { ls: 0.6 });
-  const line1 = `All ${stories.length} items happened or were first reported on Fri 27 Nov 2026.`;
+  const line1 = `All ${stories.length} items are news of Fri 27 Nov 2026. ONGOING: older event, new toll.`;
   text(M + 126, by + 20, line1, 11.5, 700, C.ink, bw - 138);
   const line2 = 'Left out (earlier): ' + leftOut.map((l) => `${l.what} (${l.date})`).join(' · ');
   text(M + 34, by + 37, line2, 10.5, 500, C.grey, bw - 62);
