@@ -120,12 +120,14 @@ const LOW = GRID_END + 74;
 
 // ---------- more stories (list) ----------
 const rest = stories.filter((s) => s.tier === 2);
+const ROW = 16.5; // list row pitch
+const LIST_END = LOW + 34 + (Math.ceil(rest.length / 2) - 1) * ROW + 4; // baseline of the last row plus descenders
 {
   const LW = 590, colW = (LW - 12) / 2;
   text(M, LOW + 14, 'ALSO ON 27 NOVEMBER', 13, 800, C.ink, LW, { ls: 1.2 });
   const perCol = Math.ceil(rest.length / 2);
   rest.forEach((s, i) => {
-    const x = M + Math.floor(i / perCol) * (colW + 12), y = LOW + 34 + (i % perCol) * 18;
+    const x = M + Math.floor(i / perCol) * (colW + 12), y = LOW + 34 + (i % perCol) * ROW;
     badge(x + 8, y - 4, 8, num.get(s.id)!, fieldColor(s), '#FFFFFF');
     const tag = s.region.toUpperCase();
     const tagW = textW(tag, 10.5, 800, 0.5);
@@ -160,6 +162,7 @@ const MX = 622, MW = W - M - MX, MH = Math.round(MW * 126 / 360);
   }
   // card stories: numbered badges; one that would cover another moves off on a short leader line
   const taken: [number, number][] = [];
+  const placedPins: { s: Story; ax: number; ay: number; bx: number; by: number }[] = [];
   const DIRS: [number, number][] = [[0, -1], [1, -1], [-1, -1], [1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]];
   for (const s of cards) {
     if (!s.pin) continue;
@@ -172,10 +175,15 @@ const MX = 622, MW = W - M - MX, MH = Math.round(MW * 126 / 360);
         if (free(cx, cy)) { bx = cx; by = cy; break search; }
       }
     taken.push([bx, by]);
+    placedPins.push({ s, ax, ay, bx, by });
+  }
+  // leader lines first, then every badge on top, so no line or dot ever covers a number
+  for (const { ax, ay, bx, by } of placedPins)
     if (bx !== ax || by !== ay) {
       out.push(`<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${C.ink}" stroke-width="1.5"/>`);
       out.push(`<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="3" fill="${C.ink}"/>`);
     }
+  for (const { s, bx, by } of placedPins) {
     out.push(`<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="10.5" fill="#fff"/>`);
     badge(+bx.toFixed(1), +by.toFixed(1), 9, num.get(s.id)!, fieldColor(s), '#FFFFFF');
   }
@@ -197,15 +205,26 @@ const MX = 622, MW = W - M - MX, MH = Math.round(MW * 126 / 360);
 }
 
 // ---------- date check ----------
+// "every story is of this day", then the bigger stories left out because they happened earlier, with real dates
 {
-  const by = H - M - 46, bw = 590;
-  out.push(`<rect x="${M}" y="${by}" width="${bw}" height="46" rx="8" fill="none" stroke="${C.ink}" stroke-width="1.5"/>`);
-  out.push(`<path d="M${M + 12} ${by + 17} l5 5 l9 -11" fill="none" stroke="${C.tech}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`);
-  text(M + 34, by + 20, 'DATE CHECK', 11.5, 800, C.tech, 86, { ls: 0.6 });
-  const line1 = `All ${stories.length} items are news of Fri 27 Nov 2026. ONGOING: older event, new toll.`;
-  text(M + 126, by + 20, line1, 11.5, 700, C.ink, bw - 138);
-  const line2 = 'Left out (earlier): ' + leftOut.map((l) => `${l.what} (${l.date})`).join(' · ');
-  text(M + 34, by + 37, line2, 10.5, 500, C.grey, bw - 62);
+  const bw = 590, iw = bw - 46, x0 = M + 34;
+  const items = leftOut.map((l) => `${l.what} (${l.date})`);
+  const LABEL = 'LEFT OUT, EARLIER DAY:', labelW = textW(LABEL, 9.5, 800, 0.5) + 6;
+  const lines: string[] = [];
+  const room = (k: number) => (k === 0 ? iw - labelW : iw); // the first line starts after the label
+  for (const it of items) {
+    const last = lines.length ? lines[lines.length - 1] : null;
+    if (last !== null && textW(`${last} · ${it}`, 10.5, 500) <= room(lines.length - 1)) lines[lines.length - 1] = `${last} · ${it}`;
+    else lines.push(it);
+  }
+  const bh = 30 + lines.length * 13, by = H - M - bh;
+  if (by < LIST_END + 6) throw new Error(`date check box (${lines.length} lines) runs into the story list`);
+  out.push(`<rect x="${M}" y="${by}" width="${bw}" height="${bh}" rx="8" fill="none" stroke="${C.ink}" stroke-width="1.5"/>`);
+  out.push(`<path d="M${M + 12} ${by + 15} l5 5 l9 -11" fill="none" stroke="${C.tech}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`);
+  text(x0, by + 19, 'DATE CHECK', 11.5, 800, C.tech, 86, { ls: 0.6 });
+  text(M + 126, by + 19, 'Every story here happened or was first reported on Fri 27 Nov 2026.', 11.5, 700, C.ink, bw - 138);
+  text(x0, by + 36, LABEL, 9.5, 800, C.grey, labelW, { ls: 0.5 });
+  lines.forEach((ln, k) => text(k === 0 ? x0 + labelW : x0, by + 36 + k * 13, ln, 10.5, 500, C.grey, room(k)));
 }
 
 out.push('</svg>');

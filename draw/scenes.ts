@@ -115,6 +115,32 @@ const BODIES: Record<string, (c: string) => string> = {
     <path d="M0 74 q8 -6 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0" fill="none" stroke-width="4"/>
     <path d="M4 88 q8 -6 16 0 t16 0 t16 0 t16 0 t16 0 t16 0" fill="none" stroke-width="4"/>`,
 
+  // a columned exchange front with a rising arrow over it
+  wallSt: () => `
+    <path d="M12 44 L50 26 L88 44 Z" stroke="none"/><rect x="14" y="46" width="72" height="6" stroke="none"/>
+    <g stroke="none"><rect x="20" y="56" width="8" height="30"/><rect x="36" y="56" width="8" height="30"/>
+    <rect x="56" y="56" width="8" height="30"/><rect x="72" y="56" width="8" height="30"/></g>
+    <rect x="10" y="88" width="80" height="8" stroke="none"/>
+    <path d="M18 22 L40 14 L56 18 L82 2" fill="none" stroke="${ACC}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M74 0 L92 -2 L86 14 Z" fill="${ACC}" stroke="none"/>`,
+
+  // a speaker at a lectern with two microphones, raised hands in front
+  podium: () => `
+    <circle cx="50" cy="18" r="11" stroke="none"/><path d="M32 52 a18 18 0 0 1 36 0 Z" stroke="none"/>
+    <path d="M24 52 H76 L70 96 H30 Z" stroke="none"/>
+    <g stroke-width="3.5" stroke-linecap="round"><line x1="40" y1="52" x2="44" y2="38"/><line x1="60" y1="52" x2="56" y2="38"/></g>
+    <g fill="${ACC}" stroke="none"><circle cx="44" cy="36" r="4"/><circle cx="56" cy="36" r="4"/></g>
+    <g stroke="none"><path d="M4 96 V74 l4 -8 l4 8 V96 Z"/><path d="M88 96 V70 l4 -8 l4 8 V96 Z"/></g>`,
+
+  // a clinic with a medical cross, its corner blown out, smoke rising
+  clinic: (c) => `
+    <path d="M60 30 q-8 -10 2 -18 q-6 -10 8 -12" fill="none" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+    <path d="M10 96 V40 H58 L66 50 L74 44 L90 56 V96 Z" stroke="none"/>
+    <rect x="22" y="50" width="22" height="22" rx="3" fill="${c}" stroke="none"/>
+    <rect x="29" y="53" width="8" height="16" fill="#fff" stroke="none"/><rect x="25" y="57" width="16" height="8" fill="#fff" stroke="none"/>
+    <rect x="58" y="70" width="12" height="26" fill="${c}" stroke="none"/>
+    <g fill="${ACC}" stroke="none"><path d="M74 62 l4 6 l6 -2 l-3 6 l5 4 l-7 1 l-1 6 l-4 -5 l-6 2 l2 -6 l-5 -4 l7 -1 Z"/></g>`,
+
   // gold bars and a rising arrow
   goldUp: () => `
     <g fill="${ACC}" stroke="#fff" stroke-width="4" stroke-linejoin="round">
