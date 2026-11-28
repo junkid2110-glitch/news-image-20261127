@@ -1,7 +1,7 @@
 // Small drawn scenes for the card panels: white (and one accent) on the panel colour, drawn in a 100x100 box
 // and scaled to fit the 92 px panel. scene(key, cx, cy, panelColour) returns SVG.
 
-const FONT = 'Atkinson Hyperlegible Next, sans-serif';
+const FONT = 'Be Vietnam Pro';
 const S = 0.74; // 100-unit box -> 74 px
 
 const star = (x: number, y: number, r: number) => {
@@ -77,13 +77,15 @@ const BODIES: Record<string, (c: string) => string> = {
     <rect x="20" y="44" width="60" height="46" rx="8" stroke="none"/>
     <circle cx="50" cy="62" r="7" fill="${c}" stroke="none"/><rect x="47" y="64" width="6" height="14" fill="${c}" stroke="none"/>`,
 
-  // power pylon with cut lines, two drones overhead
+  // power pylon with a cut line sparking, two delta-wing attack drones diving at it
   grid: () => `
-    <path d="M38 96 L46 46 H54 L62 96 M40 84 H60 M42 70 H58 M44 58 H56" fill="none" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M30 50 H70 M34 60 H66" fill="none" stroke-width="5" stroke-linecap="round"/>
-    <path d="M30 52 q-14 10 -28 8 M70 52 q12 8 28 4" fill="none" stroke-width="3" stroke-dasharray="6 5"/>
-    <path d="M60 64 l8 -6 l-3 9 l9 -5" fill="none" stroke="${ACC}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <g stroke="none"><path d="M10 18 L34 24 L10 30 L14 24 Z"/><path d="M58 8 L82 14 L58 20 L62 14 Z"/></g>`,
+    <path d="M36 98 L46 40 H54 L64 98 M39 82 L59 66 M61 82 L41 66 M42 64 L56 52 M58 64 L44 52" fill="none" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M26 46 H74 M30 58 H70" fill="none" stroke-width="5" stroke-linecap="round"/>
+    <path d="M26 47 Q14 54 0 52 M74 47 Q86 54 100 52" fill="none" stroke-width="3"/>
+    <path d="M30 59 Q20 66 10 70" fill="none" stroke-width="3"/>
+    <path d="M70 59 L78 62" fill="none" stroke-width="3"/>
+    <g fill="${ACC}" stroke="none"><path d="M84 58 l5 4 l6 -3 l-3 6 l5 4 l-7 0 l-2 6 l-2 -6 l-7 0 l5 -4 l-3 -6 Z"/></g>
+    <g stroke="none"><path d="M6 6 L30 18 L22 20 L20 28 Z"/><path d="M60 0 L84 12 L76 14 L74 22 Z"/></g>`,
 
   // candlesticks climbing, a gold up arrow
   stocksUp: () => `

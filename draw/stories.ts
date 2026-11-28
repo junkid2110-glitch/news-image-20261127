@@ -24,7 +24,7 @@ export type Story = {
 
 
 // the three biggest stories, in one line under the date
-export const summary = 'Gulf row over drone deaths · Russian drones cut Ukraine’s power · EU budget talks collapse';
+export const summary = 'Kuwait-Iran row over drone deaths · Russian drones cut Ukraine’s power · EU budget talks fail';
 
 const T1 = 1 as const, T2 = 2 as const;
 export const stories: Story[] = [
@@ -37,7 +37,7 @@ export const stories: Story[] = [
     headline: 'Iran’s IRGC says a tanker hit a mine in Hormuz', detail: 'No ship named, not confirmed; Brent settles at $95.44',
     sources: ['IRIB', 'JPost', 'Reuters'], status: 'CLAIM', utc: '11:56', pin: [56.35, 26.4], scene: 'tanker', tier: T1 },
   { id: 'ukraine', region: 'Ukraine', area: 'Europe', field: 'conflict', fieldLabel: 'War',
-    headline: 'Russia fires 155 drones at Ukraine’s grid and rail', detail: 'Power cut in 6 regions; 6 killed, 25 hurt in a day',
+    headline: 'Russia hits Ukraine’s grid with 155 drones', detail: 'Power cut in 6 regions; 6 killed, 25 hurt in a day',
     sources: ['Kyiv Independent', 'Euronews'], status: 'REPORTED', utc: '03:00', pin: [31.5, 49.0], scene: 'grid', tier: T1 },
   { id: 'eu', region: 'Brussels', area: 'Europe', field: 'politics', fieldLabel: 'Politics',
     headline: 'EU budget summit collapses without a deal', detail: '€1.58tn 2028-34 plan fails; leaders try again 17-18 Dec',

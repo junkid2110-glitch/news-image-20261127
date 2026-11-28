@@ -8,7 +8,7 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 chars=$(printf '%s' ' !"#$%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz|~'; printf "'"; printf '·–—’€£°ñé')
 
 width() { # weight, text (already XML-escaped) -> trimmed px width
-  printf '<svg xmlns="http://www.w3.org/2000/svg" width="6000" height="1400"><rect width="6000" height="1400" fill="#fff"/><text x="100" y="1100" font-family="Atkinson Hyperlegible Next, sans-serif" font-weight="%s" font-size="1000" xml:space="preserve">%s</text></svg>' "$1" "$2" > "$tmp/t.svg"
+  printf '<svg xmlns="http://www.w3.org/2000/svg" width="6000" height="1400"><rect width="6000" height="1400" fill="#fff"/><text x="100" y="1100" font-family="Be Vietnam Pro" font-weight="%s" font-size="1000" xml:space="preserve">%s</text></svg>' "$1" "$2" > "$tmp/t.svg"
   rsvg-convert "$tmp/t.svg" -o "$tmp/t.png"
   magick "$tmp/t.png" -trim -format %w info:
 }

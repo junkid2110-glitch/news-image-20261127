@@ -9,7 +9,7 @@ import { landPaths, project } from './map.ts';
 import { scene } from './scenes.ts';
 
 const W = 1024, H = 1024, M = 16;
-const FONT = 'Atkinson Hyperlegible Next, sans-serif';
+const FONT = 'Be Vietnam Pro';
 
 export const C = {
   paper: '#EEEAE1', ink: '#15171C', card: '#FFFFFF', grey: '#5B606B', rule: '#D5D0C4', soft: '#C9CCD3',
@@ -63,7 +63,7 @@ text(32, 46, 'FRIDAY', 30, 800, C.gold, 200, { ls: 4 });
   }
 }
 text(28, 124, '27 November 2026', 88, 800, '#FFFFFF', W - 56);
-text(32, 156, summary, 19, 500, C.soft, W - 64);
+text(32, 156, summary, 20, 500, C.soft, W - 64);
 
 // ---------- cards ----------
 const cards = stories.filter((s) => s.tier === 1);
@@ -81,9 +81,9 @@ cards.forEach((s, i) => {
   const tx = x + PW + 12, tw = CW - PW - 22;
   text(tx, y + 24, `${s.region} · ${s.fieldLabel}`.toUpperCase(), 11.5, 800, col, tw, { ls: 0.9 });
   let ty = y + 24;
-  const hl = wrap(s.headline, 21, 700, tw), dl = wrap(s.detail, 13.5, 500, tw);
+  const hl = wrap(s.headline, 22, 700, tw), dl = wrap(s.detail, 13.5, 500, tw);
   if (hl.length > 3 || dl.length > 2) throw new Error(`card ${s.id}: ${hl.length} headline / ${dl.length} detail lines, max 3 / 2`);
-  for (const ln of hl) text(tx, (ty += 25), ln, 21, 700, C.ink, tw);
+  for (const ln of hl) text(tx, (ty += 25), ln, 22, 700, C.ink, tw);
   ty += 4;
   for (const ln of dl) text(tx, (ty += 17), ln, 13.5, 500, '#33363D', tw);
   text(tx, y + CH - 12, s.sources.join(', '), 11, 500, C.grey, tw);
@@ -137,24 +137,47 @@ const MX = 622, MW = W - M - MX, MH = Math.round(MW * 126 / 360);
   out.push(`<rect x="${MX}" y="${my}" width="${MW}" height="${MH}" rx="8" fill="${C.sea}"/>`);
   out.push(`<path d="${landPaths(MX, my, MW, MH)}" fill="${C.land}"/>`);
   const p = project(MX, my, MW, MH);
-  // list stories as small dots under the card pins
-  for (const s of [...rest, ...cards]) {
+  const inFrame = (x: number, y: number): [number, number] =>
+    [Math.min(Math.max(x, MX + 11), MX + MW - 11), Math.min(Math.max(y, my + 11), my + MH - 11)];
+  // list stories: small dots
+  for (const s of rest) {
     if (!s.pin) continue;
-    const [rx, py] = p(s.pin), px = Math.min(Math.max(rx, MX + 11), MX + MW - 11); // keep pins inside the frame
-    if (s.tier === 2) out.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4" fill="${fieldColor(s)}" stroke="#fff" stroke-width="1.2"/>`);
-    else { out.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="10.5" fill="#fff"/>`); badge(+px.toFixed(1), +py.toFixed(1), 9, num.get(s.id)!, fieldColor(s), '#FFFFFF'); }
+    const [px, py] = inFrame(...p(s.pin));
+    out.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4" fill="${fieldColor(s)}" stroke="#fff" stroke-width="1.2"/>`);
+  }
+  // card stories: numbered badges; one that would cover another moves off on a short leader line
+  const taken: [number, number][] = [];
+  const DIRS: [number, number][] = [[0, -1], [1, -1], [-1, -1], [1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]];
+  for (const s of cards) {
+    if (!s.pin) continue;
+    const [ax, ay] = inFrame(...p(s.pin));
+    const free = (x: number, y: number) => taken.every(([tx, ty]) => Math.hypot(tx - x, ty - y) >= 22);
+    let bx = ax, by = ay;
+    search: for (let d = 0; !free(bx, by) && d <= 60; d += 6)
+      for (const [dx, dy] of DIRS) {
+        const [cx, cy] = inFrame(ax + (dx * d) / Math.hypot(dx, dy), ay + (dy * d) / Math.hypot(dx, dy));
+        if (free(cx, cy)) { bx = cx; by = cy; break search; }
+      }
+    taken.push([bx, by]);
+    if (bx !== ax || by !== ay) {
+      out.push(`<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${C.ink}" stroke-width="1.5"/>`);
+      out.push(`<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="3" fill="${C.ink}"/>`);
+    }
+    out.push(`<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="10.5" fill="#fff"/>`);
+    badge(+bx.toFixed(1), +by.toFixed(1), 9, num.get(s.id)!, fieldColor(s), '#FFFFFF');
   }
 }
 
 // ---------- day in numbers ----------
 {
   const ny = LOW + MH + 10, n = numbers.length, nw = (MW - (n - 1) * 8) / n;
+  // one value size for all tiles: the largest that fits the longest value
+  const vs = Math.min(30, ...numbers.map((d) => Math.floor((30 * (nw - 18)) / textW(d.value, 30, 800))));
   numbers.forEach((d, i) => {
     const x = MX + i * (nw + 8);
     out.push(`<rect x="${x.toFixed(1)}" y="${ny}" width="${nw.toFixed(1)}" height="${H - M - ny}" rx="8" fill="${C.card}"/>`);
-    const vs = Math.min(22, Math.floor((22 * (nw - 16)) / textW(d.value, 22, 800))); // shrink long values to fit
-    text(+(x + 8).toFixed(1), ny + 28, d.value, vs, 800, C.ink, nw - 16);
-    wrap(d.label, 11, 500, nw - 16).forEach((ln, j) => text(+(x + 8).toFixed(1), ny + 45 + j * 13, ln, 11, 500, C.grey, nw - 16));
+    text(+(x + 9).toFixed(1), ny + 38, d.value, vs, 800, C.ink, nw - 18);
+    wrap(d.label, 12, 500, nw - 18).forEach((ln, j) => text(+(x + 9).toFixed(1), ny + 60 + j * 15, ln, 12, 500, C.grey, nw - 18));
   });
 }
 
@@ -163,8 +186,9 @@ const MX = 622, MW = W - M - MX, MH = Math.round(MW * 126 / 360);
   const by = H - M - 46, bw = 590;
   out.push(`<rect x="${M}" y="${by}" width="${bw}" height="46" rx="8" fill="none" stroke="${C.ink}" stroke-width="1.5"/>`);
   out.push(`<path d="M${M + 12} ${by + 17} l5 5 l9 -11" fill="none" stroke="${C.tech}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`);
-  const line1 = `DATE CHECK  All ${stories.length} items happened or were first reported on Fri 27 Nov 2026.`;
-  text(M + 34, by + 20, line1, 11.5, 700, C.ink, bw - 62);
+  text(M + 34, by + 20, 'DATE CHECK', 11.5, 800, C.tech, 86, { ls: 0.6 });
+  const line1 = `All ${stories.length} items happened or were first reported on Fri 27 Nov 2026.`;
+  text(M + 126, by + 20, line1, 11.5, 700, C.ink, bw - 138);
   const line2 = 'Left out (earlier): ' + leftOut.map((l) => `${l.what} (${l.date})`).join(' · ');
   text(M + 34, by + 37, line2, 10.5, 500, C.grey, bw - 62);
 }
