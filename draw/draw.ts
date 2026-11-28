@@ -92,8 +92,9 @@ const GRID_END = TOP + 3 * CH + 2 * GAP;
 
 // ---------- UTC timeline ----------
 {
-  const ax0 = M + 52, ax1 = W - M - 20, axY = GRID_END + 44;
-  text(M, axY + 5, 'UTC', 14, 800, C.ink, 40, { ls: 1 });
+  const ax0 = M + 66, ax1 = W - M - 20, axY = GRID_END + 44;
+  text(M, axY - 1, 'UTC', 14, 800, C.ink, 40, { ls: 1 });
+  text(M, axY + 13, 'approx.', 10, 500, C.grey, 46);
   out.push(`<line x1="${ax0}" y1="${axY}" x2="${ax1}" y2="${axY}" stroke="${C.ink}" stroke-width="2"/>`);
   for (let h = 0; h <= 24; h += 3) {
     const x = ax0 + ((ax1 - ax0) * h) / 24;
@@ -126,7 +127,16 @@ const rest = stories.filter((s) => s.tier === 2);
     const tag = s.region.toUpperCase();
     const tagW = textW(tag, 10.5, 800, 0.5);
     text(x + 21, y, tag, 10.5, 800, fieldColor(s), colW - 21, { ls: 0.5 });
-    text(+(x + 26 + tagW).toFixed(1), y, s.short ?? s.headline, 12.5, 700, C.ink, colW - 26 - tagW);
+    // claims and unfinished stories carry their status as a small outlined chip after the headline
+    const st = s.status === 'REPORTED' ? '' : s.status;
+    const chipW = st ? textW(st, 8.5, 800, 0.4) + 8 : 0;
+    const hx = x + 26 + tagW, hw = colW - 26 - tagW - (st ? chipW + 5 : 0), head = s.short ?? s.headline;
+    text(+hx.toFixed(1), y, head, 12.5, 700, C.ink, hw);
+    if (st) {
+      const cx = hx + textW(head, 12.5, 700) + 5;
+      out.push(`<rect x="${cx.toFixed(1)}" y="${y - 10}" width="${chipW.toFixed(1)}" height="12" rx="3" fill="none" stroke="${C.grey}" stroke-width="1"/>`);
+      text(+(cx + 4).toFixed(1), y - 1, st, 8.5, 800, C.grey, chipW - 8, { ls: 0.4 });
+    }
   });
 }
 
