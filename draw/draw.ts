@@ -6,7 +6,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { stories, leftOut, numbers, summary, type Story, type Status } from './stories.ts';
 import { esc, textW, wrap, type Weight, type Placed } from './text.ts';
 import { landPaths, project } from './map.ts';
-import { scene } from './scenes.ts';
+import { sceneB, PW_B, shade } from './scenes-b.ts';
 
 const W = 1024, H = 1024, M = 16;
 const FONT = 'Be Vietnam Pro';
@@ -70,24 +70,27 @@ text(32, 156, summary, 20, 500, C.soft, W - 64);
 // ---------- cards ----------
 const cards = stories.filter((s) => s.tier === 1);
 const num = new Map(stories.map((s, i) => [s.id, i + 1]));
-const GAP = 10, CW = (W - 2 * M - 2 * GAP) / 3, CH = 162, TOP = BAN + 10, PW = 92;
+const GAP = 10, CW = (W - 2 * M - 2 * GAP) / 3, CH = 162, TOP = BAN + 10, PW = PW_B;
 cards.forEach((s, i) => {
   const x = M + (i % 3) * (CW + GAP), y = TOP + Math.floor(i / 3) * (CH + GAP);
   const col = fieldColor(s);
   out.push(`<rect x="${x}" y="${y}" width="${CW}" height="${CH}" rx="10" fill="${C.card}"/>`);
-  out.push(`<path d="M${x + 10} ${y} H${x + PW} V${y + CH} H${x + 10} a10 10 0 0 1 -10 -10 V${y + 10} a10 10 0 0 1 10 -10 Z" fill="${col}"/>`);
-  badge(x + 18, y + 18, 11, num.get(s.id)!, '#FFFFFF', col);
-  out.push(scene(s.scene ?? 'dot', x + PW / 2, y + CH / 2 + 2, col));
-  text(x + PW / 2, y + CH - 12, statusLabel[s.status], 10.5, 800, '#FFFFFF', PW - 10, { anchor: 'middle', ls: 0.8 });
+  // a drawn scene fills the card's left panel; the number and the status sit on it as badges
+  out.push(sceneB(s.scene ?? 'dot', x, y, col));
+  out.push(`<circle cx="${x + 17}" cy="${y + 17}" r="12.5" fill="${col}"/>`);
+  badge(x + 17, y + 17, 11, num.get(s.id)!, '#FFFFFF', col);
+  const st = statusLabel[s.status], pw = textW(st, 10, 800, 0.8) + 14;
+  out.push(`<rect x="${(x + PW / 2 - pw / 2).toFixed(1)}" y="${y + CH - 23}" width="${pw.toFixed(1)}" height="17" rx="8.5" fill="${shade(col, 0.25)}" stroke="#fff" stroke-width="1.5"/>`);
+  text(x + PW / 2, y + CH - 11, st, 10, 800, '#FFFFFF', pw - 14, { anchor: 'middle', ls: 0.8 });
 
   const tx = x + PW + 12, tw = CW - PW - 22;
   text(tx, y + 24, `${s.region} · ${s.fieldLabel}`.toUpperCase(), 11.5, 800, col, tw, { ls: 0.9 });
   let ty = y + 24;
-  const hl = wrap(s.headline, 22, 700, tw), dl = wrap(s.detail, 13.5, 500, tw);
+  const hl = wrap(s.headline, 21, 700, tw), dl = wrap(s.detail, 13, 500, tw);
   if (hl.length > 3 || dl.length > 2) throw new Error(`card ${s.id}: ${hl.length} headline / ${dl.length} detail lines, max 3 / 2`);
-  for (const ln of hl) text(tx, (ty += 25), ln, 22, 700, C.ink, tw);
+  for (const ln of hl) text(tx, (ty += 25), ln, 21, 700, C.ink, tw);
   ty += 4;
-  for (const ln of dl) text(tx, (ty += 17), ln, 13.5, 500, '#33363D', tw);
+  for (const ln of dl) text(tx, (ty += 17), ln, 13, 500, '#33363D', tw);
   text(tx, y + CH - 12, s.sources.join(', '), 11, 500, C.grey, tw);
 });
 const GRID_END = TOP + 3 * CH + 2 * GAP;

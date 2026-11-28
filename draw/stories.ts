@@ -30,7 +30,7 @@ export const summary = 'Iran claims Hormuz mine strike · Russian drones cut Ukr
 const T1 = 1 as const, T2 = 2 as const;
 export const stories: Story[] = [
   // ---- cards ----
-  { id: 'hormuz', region: 'Strait of Hormuz', area: 'Middle East', field: 'conflict', fieldLabel: 'Shipping',
+  { id: 'hormuz', region: 'Hormuz', area: 'Middle East', field: 'conflict', fieldLabel: 'Shipping',
     headline: 'Iran’s IRGC says a tanker hit mines in Hormuz', detail: 'IRGC: it burned off the safe lanes; unconfirmed',
     sources: ['IRIB', 'Xinhua', 'JPost'], status: 'CLAIM', utc: '13:00', pin: [56.4, 26.4], scene: 'tanker', tier: T1 },
   { id: 'ukraine', region: 'Ukraine', area: 'Europe', field: 'conflict', fieldLabel: 'War',

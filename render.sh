@@ -7,5 +7,5 @@ out="${1:-entry.png}"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 node draw/draw.ts > "$tmp/entry.svg"
 rsvg-convert -w 1024 -h 1024 "$tmp/entry.svg" -o "$tmp/raw.png"
-magick "$tmp/raw.png" -dither None -colors 48 -define png:exclude-chunks=all -define png:compression-level=9 "PNG8:$out"
+magick "$tmp/raw.png" -dither None -colors 96 -define png:exclude-chunks=all -define png:compression-level=9 "PNG8:$out"
 ls -l "$out"
